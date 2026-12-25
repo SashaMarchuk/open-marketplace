@@ -38,7 +38,8 @@ jobs:
       fail-fast: false
       matrix:
         host: [claude, codex]
-    runs-on: ubuntu-latest
+    # vars.MB_RUNNER, a JSON label list such as ["self-hosted", "linux"], names your own runner (docs/base/github.md).
+    runs-on: ${{ vars.MB_RUNNER && fromJSON(vars.MB_RUNNER) || 'ubuntu-latest' }}
     defaults:
       run:
         shell: bash

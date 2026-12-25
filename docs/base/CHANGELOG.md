@@ -6,6 +6,14 @@ A release that renames, moves or reclassifies a path you own, or changes an S fi
 
 ## [Unreleased]
 
+### Added
+
+- Repository variable `MB_RUNNER`: a JSON label list that sends the Linux jobs of `mb-check`, `mb-evals` and `mb-release` to your own runner. `mb-base-update` stays GitHub-hosted. Unset, nothing changes.
+
+### Security
+
+- `mb-check` accepts only GitHub-hosted labels (`ubuntu-*`, `macos-*`, `windows-*`) in `ci.osMatrix`, so a pull request cannot pick a self-hosted runner. **Migration:** a repo that listed its own label there sets `MB_RUNNER` instead.
+
 ## [0.5.0] - 2026-12-14
 
 ### Changed
