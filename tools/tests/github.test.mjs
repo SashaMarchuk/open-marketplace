@@ -421,6 +421,12 @@ test('Linux jobs run on MB_RUNNER when it is set, base updates and public pull r
   }
 });
 
+test('mb-release publish clears assets/ before the download, so a reused runner attaches no old files (MB-GH-006)', () => {
+  const publish = read('mb-release.yml').split(/^  publish:$/m)[1];
+  const clear = publish.indexOf('run: rm -rf assets\n');
+  assert.ok(clear > 0 && clear < publish.indexOf('actions/download-artifact@'));
+});
+
 test('mb-release fails in the base when .mb/base-version.json differs from the tag, skips in derived repos (MB-GH-005)', POSIX_ONLY, () => {
   const t = read('mb-release.yml');
   const script = stepRun(t, 'Base only - .mb/base-version.json must equal the tag');
