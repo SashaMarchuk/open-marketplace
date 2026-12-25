@@ -23,7 +23,8 @@ env:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # vars.MB_RUNNER, a JSON label list such as ["self-hosted", "linux"], names your own runner (docs/base/github.md).
+    runs-on: ${{ vars.MB_RUNNER && fromJSON(vars.MB_RUNNER) || 'ubuntu-latest' }}
     permissions:
       contents: read
     outputs:
@@ -95,7 +96,7 @@ jobs:
   publish:
     # Runs no repository code: only downloads the built assets and calls gh.
     needs: [build]
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.MB_RUNNER && fromJSON(vars.MB_RUNNER) || 'ubuntu-latest' }}
     permissions:
       contents: write
     steps:

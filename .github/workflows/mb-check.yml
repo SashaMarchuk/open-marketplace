@@ -22,7 +22,9 @@ env:
 
 jobs:
   setup:
-    runs-on: ubuntu-latest
+    # vars.MB_RUNNER, a JSON label list such as ["self-hosted", "linux"], names your own runner for the
+    # Linux jobs (docs/base/github.md). A pull request in a public repo never uses it.
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.repository.private) && vars.MB_RUNNER && fromJSON(vars.MB_RUNNER) || 'ubuntu-latest' }}
     outputs:
       matrix: ${{ steps.read.outputs.matrix }}
       is-base: ${{ steps.read.outputs.is-base }}
@@ -30,6 +32,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22 # your own runner may have no node
       - id: read
         name: Read ci.osMatrix and isBase
         shell: bash
@@ -38,6 +43,12 @@ jobs:
           import fs from "node:fs";
           const cfg = JSON.parse(fs.readFileSync("marketplace.config.json", "utf8"));
           const os = cfg.ci?.osMatrix?.length ? cfg.ci.osMatrix : ["ubuntu-latest"];
+          // The list comes from the PR checkout: only GitHub-hosted labels, so a PR cannot pick a self-hosted runner.
+          const bad = os.filter((o) => !/^(ubuntu|macos|windows)-[a-z0-9.-]+$/.test(o));
+          if (bad.length) {
+            console.log(`::error file=marketplace.config.json::ci.osMatrix: ${JSON.stringify(bad)} is not a GitHub-hosted label (ubuntu-*, macos-*, windows-*); set the repository variable MB_RUNNER for your own runner`);
+            process.exit(1);
+          }
           const isBase = !fs.existsSync(".mb-lock.json");
           fs.appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${JSON.stringify({ os })}\nis-base=${isBase}\n`);
           console.log(`os matrix: ${os.join(", ")}; isBase: ${isBase}`);
@@ -48,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.setup.outputs.matrix) }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ startsWith(matrix.os, 'ubuntu-') && (github.event_name != 'pull_request' || github.event.repository.private) && vars.MB_RUNNER && fromJSON(vars.MB_RUNNER) || matrix.os }}
     defaults:
       run:
         shell: bash # windows-latest defaults to pwsh, which cannot run ./mb
@@ -87,7 +98,7 @@ jobs:
     name: mb-check
     needs: [check]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.repository.private) && vars.MB_RUNNER && fromJSON(vars.MB_RUNNER) || 'ubuntu-latest' }}
     steps:
       - name: Every check leg succeeded
         env:

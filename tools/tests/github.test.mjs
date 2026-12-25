@@ -395,6 +395,31 @@ test('mb-check setup script reads ci.osMatrix and isBase', POSIX_ONLY, () => {
   assert.equal(fs.readFileSync(outFile, 'utf8'), 'matrix={"os":["ubuntu-latest","windows-latest"]}\nis-base=true\n');
 });
 
+test('mb-check setup script refuses an osMatrix label that is not GitHub-hosted (MB-GH-006)', POSIX_ONLY, () => {
+  const script = stepRun(read('mb-check.yml'), 'Read ci.osMatrix and isBase');
+  const dir = tmp('mb-wf-');
+  for (const label of ['self-hosted', 'lab-linux', 'ubuntu-latest, self-hosted']) {
+    fs.writeFileSync(path.join(dir, 'marketplace.config.json'), JSON.stringify({ ci: { osMatrix: ['ubuntu-latest', label] } }));
+    const outFile = path.join(dir, 'out.txt');
+    const r = spawnSync('bash', ['-c', script], { cwd: dir, encoding: 'utf8', env: { ...process.env, GITHUB_OUTPUT: outFile } });
+    assert.notEqual(r.status, 0, label);
+    assert.match(r.stdout, /::error file=marketplace\.config\.json::/);
+    assert.ok(!fs.existsSync(outFile), 'no matrix is written');
+  }
+});
+
+test('every Linux job runs on MB_RUNNER when it is set; a public pull request never does (MB-GH-006)', () => {
+  for (const f of WORKFLOWS) {
+    const lines = read(f).split('\n').filter((l) => /^\s*runs-on:/.test(l));
+    assert.ok(lines.length > 0, f);
+    for (const l of lines) {
+      assert.match(l, /vars\.MB_RUNNER && fromJSON\(vars\.MB_RUNNER\) \|\| ('ubuntu-latest'|matrix\.os) \}\}$/, `${f}: ${l}`);
+      if (f === 'mb-check.yml') assert.ok(l.includes("(github.event_name != 'pull_request' || github.event.repository.private)"), l);
+      if (l.includes('matrix.os')) assert.ok(l.includes("startsWith(matrix.os, 'ubuntu-')"), l);
+    }
+  }
+});
+
 test('mb-release fails in the base when .mb/base-version.json differs from the tag, skips in derived repos (MB-GH-005)', POSIX_ONLY, () => {
   const t = read('mb-release.yml');
   const script = stepRun(t, 'Base only - .mb/base-version.json must equal the tag');

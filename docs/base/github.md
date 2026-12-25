@@ -46,12 +46,22 @@ Add your own workflows under any other name (not `mb-*.yml`).
 | `MB_UPDATE_TOKEN` | secret, optional | scheduled base update opens the PR itself and updates workflow files |
 | `MB_LEAK_DENYLIST` | secret, optional | private leak-scan patterns, one regex per line (used by `mb-release` and `mb-evals`, never on PRs) |
 | `MB_BASE_UPDATE` | variable | `true` enables the scheduled base update |
+| `MB_RUNNER` | variable, optional | your own runner for every Linux job, as a JSON label list such as `["self-hosted", "linux"]`; unset, they run on GitHub-hosted `ubuntu-latest` |
+
+## Your own runner
+
+Set the repository variable `MB_RUNNER` to a JSON list of runner labels, and every Linux job of the `mb-*` workflows runs there. macOS and Windows legs of `ci.osMatrix` stay GitHub-hosted; remove them from the list if you have no hosted minutes. `ci.osMatrix` accepts only GitHub-hosted labels (`ubuntu-*`, `macos-*`, `windows-*`), because a pull request can change it.
+
+- Use it in a private repo only. In a public repo a pull request keeps the GitHub-hosted runner, but a contributor who may push branches still reaches yours.
+- The runner needs `bash`, `git`, `gh`, `sha256sum` and internet access; the workflows install Node.js themselves.
+- `mb-evals` runs agents with shell access on that machine once an API key is set. Do not set the keys if the runner can reach anything the agents must not.
 
 ## Saving Actions minutes
 
 - Private repos default to an ubuntu-only matrix (`ci.osMatrix` in `marketplace.config.json`).
 - Evals never run on PRs; run `mb-evals` by hand with `changed-only` when a PR needs them.
 - A newer push to the same PR cancels the running check.
+- On your own runner (`MB_RUNNER`) no minutes are used.
 
 ## Release checklist
 
