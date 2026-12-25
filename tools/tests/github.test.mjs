@@ -408,8 +408,9 @@ test('mb-check setup script refuses an osMatrix label that is not GitHub-hosted 
   }
 });
 
-test('every Linux job runs on MB_RUNNER when it is set; a public pull request never does (MB-GH-006)', () => {
-  for (const f of WORKFLOWS) {
+test('Linux jobs run on MB_RUNNER when it is set, base updates and public pull requests never do (MB-GH-006)', () => {
+  assert.ok(!read('mb-base-update.yml').includes('MB_RUNNER'));
+  for (const f of WORKFLOWS.filter((w) => w !== 'mb-base-update.yml')) {
     const lines = read(f).split('\n').filter((l) => /^\s*runs-on:/.test(l));
     assert.ok(lines.length > 0, f);
     for (const l of lines) {

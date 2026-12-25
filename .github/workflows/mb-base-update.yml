@@ -27,8 +27,7 @@ concurrency:
 jobs:
   gate:
     if: vars.MB_BASE_UPDATE == 'true' && (github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch)
-    # vars.MB_RUNNER, a JSON label list such as ["self-hosted", "linux"], names your own runner (docs/base/github.md).
-    runs-on: ${{ vars.MB_RUNNER && fromJSON(vars.MB_RUNNER) || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     permissions: {}
     outputs:
       has-token: ${{ steps.t.outputs.has-token }}
@@ -40,7 +39,7 @@ jobs:
 
   update:
     needs: [gate]
-    runs-on: ${{ vars.MB_RUNNER && fromJSON(vars.MB_RUNNER) || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     permissions:
       contents: read
     outputs:
@@ -99,7 +98,7 @@ jobs:
   publish:
     needs: [gate, update]
     if: needs.update.outputs.changed == 'true'
-    runs-on: ${{ vars.MB_RUNNER && fromJSON(vars.MB_RUNNER) || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     permissions:
       contents: write
     defaults:
