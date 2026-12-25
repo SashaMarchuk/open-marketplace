@@ -6,6 +6,8 @@ A release that renames, moves or reclassifies a path you own, or changes an S fi
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-25
+
 ### Added
 
 - Repository variable `MB_RUNNER`: a JSON label list that sends the Linux jobs of `mb-check`, `mb-evals` and `mb-release` to your own runner. `mb-base-update` stays GitHub-hosted. Unset, nothing changes.
